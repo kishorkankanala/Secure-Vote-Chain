@@ -1,0 +1,124 @@
+{% extends "index.html" %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold">🔗 Blockchain Ledger</h2>
+            <p class="text-muted">Complete immutable record of all votes with cryptographic hashes</p>
+        </div>
+        <div class="col text-end">
+            <a href="/admin" class="btn btn-outline-primary">Back to Dashboard</a>
+            <a href="/logout" class="btn btn-outline-danger">Logout</a>
+        </div>
+    </div>
+
+    <!-- Blockchain Status -->
+    <div class="alert {% if blockchain_valid %}alert-success{% else %}alert-danger{% endif %} alert-dismissible fade show" role="alert">
+        <strong>🔐 Blockchain Integrity Check:</strong> 
+        {% if blockchain_valid %}
+            ✓ PASSED - All {{ chain|length }} blocks are valid and unmodified!
+        {% else %}
+            ⚠ FAILED - Some blocks appear to have been tampered with!
+        {% endif %}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Blockchain Data -->
+    {% if chain %}
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-dark text-white py-3">
+            <h5 class="mb-0">📊 Blockchain Chain ({{ chain|length }} Blocks)</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 8%;">Block #</th>
+                            <th style="width: 10%;">User ID</th>
+                            <th style="width: 10%;">Party ID</th>
+                            <th style="width: 20%;">Block Hash</th>
+                            <th style="width: 20%;">Previous Hash</th>
+                            <th style="width: 15%;">Timestamp</th>
+                            <th style="width: 7%;">Nonce</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for block in chain %}
+                        <tr class="{% if block.previous_hash == '0000000000000000000000000000000000000000000000000000000000000000' %}table-primary{% endif %}">
+                            <td><strong>#{{ block.index }}</strong></td>
+                            <td><code>{{ block.user_id }}</code></td>
+                            <td><code>{{ block.party_id }}</code></td>
+                            <td>
+                                <code style="font-size: 11px; word-break: break-all;" title="{{ block.block_hash }}">
+                                    {{ block.block_hash[:16] }}...{{ block.block_hash[-8:] }}
+                                </code>
+                            </td>
+                            <td>
+                                <code style="font-size: 11px; word-break: break-all;" title="{{ block.previous_hash }}">
+                                    {% if block.previous_hash == '0000000000000000000000000000000000000000000000000000000000000000' %}
+                                        [GENESIS]
+                                    {% else %}
+                                        {{ block.previous_hash[:16] }}...{{ block.previous_hash[-8:] }}
+                                    {% endif %}
+                                </code>
+                            </td>
+                            <td><small>{{ block.timestamp }}</small></td>
+                            <td><code>{{ block.nonce }}</code></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Blockchain Explanation -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-secondary text-white py-3">
+                    <h5 class="mb-0">ℹ️ How Blockchain Works</h5>
+                </div>
+                <div class="card-body">
+                    <ol class="small">
+                        <li><strong>Block Hash:</strong> SHA256 hash of the current block data</li>
+                        <li><strong>Previous Hash:</strong> Hash of the previous block (creates the chain)</li>
+                        <li><strong>Genesis Block:</strong> First block with hash 0...0 (highlighted in blue)</li>
+                        <li><strong>Immutability:</strong> If any data changes, the hash changes, breaking the chain</li>
+                        <li><strong>Verification:</strong> We verify all blocks match their hashes</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-secondary text-white py-3">
+                    <h5 class="mb-0">✓ Blockchain Security Features</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="small">
+                        <li>✓ <strong>Cryptographic Hashing:</strong> SHA256 ensures uniqueness</li>
+                        <li>✓ <strong>Chain Linking:</strong> Each block references previous block</li>
+                        <li>✓ <strong>Tamper Detection:</strong> Any modification breaks the chain</li>
+                        <li>✓ <strong>Complete Audit Trail:</strong> All votes permanently recorded</li>
+                        <li>✓ <strong>Vote Transparency:</strong> Admin can verify all votes</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <div class="card shadow-sm border-0">
+        <div class="card-body text-center py-5">
+            <p class="text-muted">No votes have been cast yet. The blockchain will be created once the first vote is submitted.</p>
+            <a href="/admin" class="btn btn-primary">Back to Dashboard</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}

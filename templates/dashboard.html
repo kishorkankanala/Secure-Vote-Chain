@@ -1,0 +1,61 @@
+{% extends "index.html" %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h2 class="fw-bold">Welcome, {{ user.full_name }}</h2>
+            <p class="text-muted">{{ user.email }}</p>
+        </div>
+        <div>
+            {% if user.has_voted %}
+                <span class="badge bg-success fs-6">✓ Vote Casted</span>
+            {% else %}
+                <span class="badge bg-warning fs-6">⏳ Voting Active</span>
+            {% endif %}
+            <a href="/logout" class="btn btn-outline-danger btn-sm ms-2">Logout</a>
+        </div>
+    </div>
+
+    {% if user.has_voted %}
+    <div class="alert alert-success border-0 shadow-sm mb-4">
+        <h5 class="alert-heading">✓ Your Vote Has Been Recorded</h5>
+        <p class="mb-2">Your vote has been securely recorded on the blockchain with the following details:</p>
+        {% if user_vote %}
+        <ul class="list-unstyled">
+            <li><strong>Party:</strong> {% set party = parties|selectattr('id', 'equalto', user_vote.party_id)|first %}{{ party.name if party else 'Unknown' }}</li>
+            <li><strong>Timestamp:</strong> {{ user_vote.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</li>
+            <li><strong>Block Hash:</strong> <code>{{ user_vote.block_hash[:16] }}...</code></li>
+            <li><strong>Previous Hash:</strong> <code>{{ user_vote.previous_hash[:16] }}...</code></li>
+        </ul>
+        {% endif %}
+        <hr>
+        <p class="mb-0 text-muted">You will be able to vote again after 6 months from now.</p>
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        {% for party in parties %}
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100 {% if user.has_voted %}opacity-75{% endif %}">
+                <div class="card-body">
+                    <h5 class="card-title fw-bold">{{ party.name }}</h5>
+                    <p class="card-text text-muted">{{ party.description }}</p>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">Votes received:</small>
+                        <div class="badge bg-info">{{ party.vote_count }}</div>
+                    </div>
+                    
+                    {% if not user.has_voted %}
+                    <a href="/vote/{{ party.id }}" class="btn btn-primary w-100">Vote for {{ party.name }}</a>
+                    {% else %}
+                    <button class="btn btn-secondary w-100" disabled>Already Voted</button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

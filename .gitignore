@@ -1,0 +1,27 @@
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Local files
+.local/
+venv/
+.venv/
+
+# Secret files
+.env
+.env.*
+!.env.example
+
+# Database
+*.db
+*.sqlite3
+instance/
+
+# Editor files
+.vscode/
+.idea/
+
+# System files
+.DS_Store
+Thumbs.db

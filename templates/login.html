@@ -1,0 +1,53 @@
+{% extends "index.html" %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-5">
+                    <h2 class="text-center fw-bold mb-4">Voter Login</h2>
+                    
+                    {% with messages = get_flashed_messages() %}
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-info alert-dismissible fade show">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                    
+                    {% if step == 'initial' %}
+                    <form method="POST">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Email Address</label>
+                            <input type="email" name="email" class="form-control" required placeholder="your@email.com">
+                        </div>
+                        <button type="submit" name="send_otp" class="btn btn-primary w-100 py-2 fw-bold">Send OTP</button>
+                        <p class="text-center mt-3 text-muted">Don't have an account? <a href="/register">Register here</a></p>
+                    </form>
+                    
+                    {% elif step == 'verify' %}
+                    <form method="POST">
+                        <input type="hidden" name="email" value="{{ email }}">
+                        
+                        <div class="alert alert-info">
+                            <strong>📧 Verify Your OTP</strong><br>
+                            <small>OTP has been sent to {{ email }}</small>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Enter OTP</label>
+                            <input type="text" name="otp" class="form-control form-control-lg text-center" placeholder="123456" maxlength="6" required autofocus>
+                            <small class="text-muted d-block mt-2">OTP expires in 10 minutes</small>
+                        </div>
+
+                        <button type="submit" name="verify_otp" class="btn btn-success w-100 py-2 fw-bold">Verify & Login</button>
+                        <p class="text-center mt-3"><a href="/login">← Back to Email</a></p>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

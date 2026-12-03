@@ -1,0 +1,276 @@
+{% extends "index.html" %}
+
+{% block content %}
+<div class="container-fluid my-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold">🔐 Admin Dashboard</h2>
+            <p class="text-muted">Manage voting system, parties, and view blockchain records</p>
+        </div>
+        <div class="col text-end">
+            <a href="/admin/blockchain" class="btn btn-info me-2">View Blockchain</a>
+            <a href="/logout" class="btn btn-outline-danger">Logout</a>
+        </div>
+    </div>
+
+    <!-- Blockchain Status -->
+    <div class="alert {% if blockchain_valid %}alert-success{% else %}alert-danger{% endif %} alert-dismissible fade show" role="alert">
+        <strong>🔗 Blockchain Status:</strong> 
+        {% if blockchain_valid %}
+            ✓ All blocks verified - Blockchain integrity is intact!
+        {% else %}
+            ⚠ Warning - Some blocks may have been tampered with!
+        {% endif %}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-5 g-3">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 bg-primary text-white">
+                <div class="card-body text-center">
+                    <h1 class="display-4">{{ votes_count }}</h1>
+                    <p class="mb-0">Total Votes Cast</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 bg-success text-white">
+                <div class="card-body text-center">
+                    <h1 class="display-4">{{ parties|length }}</h1>
+                    <p class="mb-0">Active Parties</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 bg-info text-white">
+                <div class="card-body text-center">
+                    <h1 class="display-4">{{ users_count }}</h1>
+                    <p class="mb-0">Registered Users</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 bg-warning text-dark">
+                <div class="card-body text-center">
+                    {% set pending_votes = users_count - votes_count %}
+                    <h1 class="display-4">{{ pending_votes if pending_votes > 0 else 0 }}</h1>
+                    <p class="mb-0">Pending Votes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row g-4 mb-4">
+        <!-- Blockchain Ledger -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">🔗 Blockchain Ledger (Vote Records)</h5>
+                    <small>{{ votes_count }} Blocks</small>
+                </div>
+                <div class="card-body">
+                    {% if votes %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Block #</th>
+                                    <th>Voter Name</th>
+                                    <th>Block Hash (Truncated)</th>
+                                    <th>Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vote in votes %}
+                                <tr>
+                                    <td><strong>#{{ vote.id }}</strong></td>
+                                    <td>
+                                        {% set voter = users|selectattr('id', 'equalto', vote.user_id)|first %}
+                                        <small>{{ voter.full_name if voter else 'Unknown' }}</small>
+                                    </td>
+                                    <td><code style="font-size: 10px;" title="{{ vote.block_hash }}">{{ vote.block_hash[:12] }}...</code></td>
+                                    <td><small>{{ vote.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</small></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-5">No votes recorded yet. Waiting for first vote to create blockchain...</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Sidebar -->
+        <div class="col-lg-4">
+            <!-- Vote Distribution -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="mb-0">📊 Vote Distribution</h5>
+                </div>
+                <div class="card-body">
+                    {% if parties %}
+                        <canvas id="votesBarChart" height="140"></canvas>
+                        <hr />
+                        {% for party in parties %}
+                        <div class="mb-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ party.name }}</strong>
+                                {% if party.candidate_name %}<div class="small text-muted">Candidate: {{ party.candidate_name }}</div>{% endif %}
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary me-2">{{ party.vote_count }}</span>
+                                <form action="/admin/delete_party/{{ party.id }}" method="POST" style="display:inline-block;">
+                                    <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">No parties created yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Add Party Section -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-dark text-white py-3">
+                    <h5 class="mb-0">➕ Add New Party</h5>
+                </div>
+                <div class="card-body">
+                    {% with messages = get_flashed_messages() %}
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                    
+                    <form action="/admin/add_party" method="POST">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Party Name</label>
+                            <input type="text" name="name" class="form-control" required placeholder="e.g., Party A">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Candidate Name</label>
+                            <input type="text" name="candidate_name" class="form-control" placeholder="Candidate full name">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Party Symbol URL</label>
+                            <input type="text" name="symbol_url" class="form-control" placeholder="https://... (optional)">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Description</label>
+                            <textarea name="description" class="form-control" rows="3" placeholder="Party ideology and policies..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-dark w-100 fw-bold">Add Party</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Management Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">👥 Registered Users</h5>
+                    <small>{{ users_count }} Users</small>
+                </div>
+                <div class="card-body">
+                    {% if users %}
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Full Name</th>
+                                    <th>Email</th>
+                                    <th>Aadhar (Last 4)</th>
+                                    <th>Age</th>
+                                    <th>Address</th>
+                                    <th>Status</th>
+                                    <th>Voted</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td><strong>{{ user.username }}</strong></td>
+                                    <td>{{ user.full_name }}</td>
+                                    <td><small>{{ user.email }}</small></td>
+                                    <td><code>****{{ user.aadhar[-4:] }}</code></td>
+                                    <td>
+                                        {% set age = ((now - user.dob).days / 365.25)|int %}
+                                        {{ age }} yrs
+                                    </td>
+                                    <td><small>{{ user.address[:25] }}{% if user.address|length > 25 %}...{% endif %}</small></td>
+                                    <td><span class="badge bg-success">Active</span></td>
+                                    <td>
+                                        {% if user.has_voted %}
+                                            <span class="badge bg-success">✓ Yes</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">⏳ No</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <form action="/admin/delete_user/{{ user.id }}" method="POST" onsubmit="return confirm('Delete user {{ user.username }}? This will remove their votes.');">
+                                            <button class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-5">No users registered yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    (function(){
+        try {
+            const voteData = {{ vote_data | safe }} || [];
+            if (voteData.length === 0) return;
+
+            const labels = voteData.map(p => p.name);
+            const data = voteData.map(p => p.votes);
+
+            const ctx = document.getElementById('votesBarChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Votes',
+                        data: data,
+                        backgroundColor: labels.map((_,i) => `hsl(${(i*60)%360}deg 70% 50%)`)
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, precision:0 } }
+                }
+            });
+        } catch (e) {
+            console.warn('Chart render error', e);
+        }
+    })();
+</script>
+{% endblock %}
